@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from typing import Awaitable, Callable
+from weakref import WeakValueDictionary
 import asyncio
 
 from mautrix.errors import MForbidden, MNotFound
@@ -50,7 +51,7 @@ class BaseOlmMachine:
     # Futures that wait for responses to a key request
     _key_request_waiters: dict[SessionID, asyncio.Future]
     # Futures that wait for a session to be received (either normally or through a key request)
-    _inbound_session_waiters: dict[SessionID, asyncio.Future]
+    _inbound_session_waiters: WeakValueDictionary[SessionID, asyncio.Future]
 
     _prev_unwedge: dict[IdentityKey, float]
     _fetch_keys_lock: asyncio.Lock

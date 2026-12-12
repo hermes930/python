@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from typing import Optional
+from weakref import WeakValueDictionary
 import asyncio
 import logging
 import time
@@ -97,7 +98,8 @@ class OlmMachine(
         self._share_keys_lock = asyncio.Lock()
         self._last_key_share = time.monotonic() - 60
         self._key_request_waiters = {}
-        self._inbound_session_waiters = {}
+        # Each active wait_for_session holds its own strong reference to the shared future.
+        self._inbound_session_waiters = WeakValueDictionary()
         self._prev_unwedge = {}
         self._cs_fetch_attempted = set()
 
