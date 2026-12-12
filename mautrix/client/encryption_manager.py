@@ -9,7 +9,7 @@ import asyncio
 import logging
 
 from mautrix import __optional_imports__
-from mautrix.errors import DecryptionError, EncryptionError, MNotFound
+from mautrix.errors import DecryptionError, EncryptionError, MNotFound, SessionNotFound
 from mautrix.types import (
     EncryptedEvent,
     EncryptedMegolmEventContent,
@@ -179,7 +179,13 @@ class DecryptionDispatcher(dispatcher.SimpleDispatcher):
     async def handle(self, evt: EncryptedEvent) -> None:
         try:
             self.client.crypto_log.trace(f"Decrypting {evt.event_id} in {evt.room_id}...")
-            decrypted = await self.client.crypto.decrypt_megolm_event(evt)
+            crypto = self.client.crypto
+            try:
+                decrypted = await crypto.decrypt_megolm_event(evt)
+            except SessionNotFound as missing:
+                if not await crypto.wait_for_session(evt.room_id, missing.session_id, timeout=3):
+                    raise
+                decrypted = await crypto.decrypt_megolm_event(evt)
         except DecryptionError as e:
             self.client.crypto_log.warning(f"Failed to decrypt {evt.event_id}: {e}")
             return
